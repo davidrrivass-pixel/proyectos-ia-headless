@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyectos de IA - Frontend Headless</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            margin-bottom: 3rem;
+            font-size: 1.1rem;
+        }
+        .proyectos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 30px rgba(0,0,0,0.15);
+        }
+        .card h2 {
+            color: #1e293b;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #667eea;
+            padding-left: 1rem;
+        }
+        .extracto {
+            color: #475569;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        .fecha {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 0.75rem;
+            margin-top: 0.75rem;
+        }
+        .loading, .error {
+            text-align: center;
+            padding: 3rem;
+            background: white;
+            border-radius: 1rem;
+            color: #475569;
+        }
+        .error {
+            color: #dc2626;
+            border-left: 4px solid #dc2626;
+        }
+        .badge {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #4338ca;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Proyectos de Inteligencia Artificial</h1>
+        <div class="subtitle">
+            Consumiendo datos desde WordPress Headless vía API REST
+            <br>
+            <span class="badge">Arquitectura Desacoplada</span>
+        </div>
+        
+        <div id="contenedor-proyectos" class="proyectos-grid">
+            <div class="loading">📡 Cargando proyectos desde la API...</div>
+        </div>
+    </div>
+
+    <script>
+        
+        const WP_API_URL = 'http://localhost:10004/wp-json/wp/v2/posts';
+        const QUERY_PARAMS = '?_embed&per_page=10&orderby=date&order=desc';
+        
+        const endpoint = `${WP_API_URL}?${QUERY_PARAMS}`;
+
+        async function obtenerProyectosIA() {
+            const contenedor = document.getElementById('contenedor-proyectos');
+            
+            try {
+                // Mostrar loading
+                contenedor.innerHTML = '<div class="loading">🔄 Conectando con WordPress...</div>';
+                
+                // Petición a la API
+                const respuesta = await fetch(endpoint);
+                
+                if (!respuesta.ok) {
+                    throw new Error(`Error HTTP: ${respuesta.status}`);
+                }
+                
+                const proyectos = await respuesta.json();
+                
+                if (proyectos.length === 0) {
+                    contenedor.innerHTML = '<div class="error">⚠️ No hay proyectos publicados. Crea posts en WordPress.</div>';
+                    return;
+                }
+                
+                // Renderizar los proyectos
+                contenedor.innerHTML = proyectos.map(proyecto => {
+                    // Limpiar HTML del extracto
+                    let extracto = proyecto.excerpt?.rendered || '';
+                    extracto = extracto.replace(/<[^>]*>?/gm, '').substring(0, 200);
+                    
+                    if (!extracto || extracto === '') {
+                        extracto = proyecto.content?.rendered?.replace(/<[^>]*>?/gm, '').substring(0, 200) || 'Sin descripción disponible.';
+                    }
+                    
+                    const fecha = new Date(proyecto.date).toLocaleDateString('es-ES', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                    
+                    return `
+                        <article class="card">
+                            <h2>${proyecto.title?.rendered || 'Sin título'}</h2>
+                            <div class="extracto">${extracto}...</div>
+                            <div class="fecha">📅 Publicado: ${fecha}</div>
+                        </article>
+                    `;
+                }).join('');
+                
+                console.log('✅ Proyectos cargados exitosamente desde WordPress Headless');
+                
+            } catch (error) {
+                console.error('Error al consumir la API:', error);
+                contenedor.innerHTML = `
+                    <div class="error">
+                        ❌ Error de conexión con el backend<br><br>
+                        <small>Detalle: ${error.message}</small><br><br>
+                        <strong>Solución:</strong> Asegúrate que WordPress esté corriendo en <code>http://localhost:10004</code>
+                    </div>
+                `;
+            }
+        }
+
+        // Ejecutar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', obtenerProyectosIA);
+    </script>
+</body>
+</html>
